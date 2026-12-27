@@ -46,16 +46,18 @@
                     <div class="flex flex-col w-full lg:w-1/2 min-h-1/2 lg:min-h-0 h-full border-solid border-2 border-[#EEEEEE] rounded-2xl overflow-hidden">
                         {{-- card --}}
                         @php
-                             $total = 0 
+                             $total = isset($monthlySpent) ? (int) round($monthlySpent) : 0;
                         @endphp
 
-                        @foreach ($transactions as $transaction)
-                            @if (date('M', strtotime($transaction['date'])) == date('M'))
-                                <?php $total += $transaction['total'] ?>
-                            @endif
-                        @endforeach
-
                         <x-cards.expense-card class="p-6" h1Class="text-2xl lg:text-3xl" spanClass="text-sm lg:text-base" date="{{ date('M Y') }}" total="{{ $total }}"/>
+
+                        @if (isset($averageExpense, $remainingBudget, $budgetUsagePercentage))
+                            <div class="px-6 pt-3 flex flex-wrap gap-3 text-xs text-gray-600">
+                                <span class="bg-[#EEEEEE] px-3 py-1 rounded-full font-semibold">Avg: {{ number_format($averageExpense, 2) }}</span>
+                                <span class="bg-[#EEEEEE] px-3 py-1 rounded-full font-semibold">Remaining: {{ number_format($remainingBudget, 2) }}</span>
+                                <span class="bg-[#EEEEEE] px-3 py-1 rounded-full font-semibold">Budget Used: {{ number_format($budgetUsagePercentage, 2) }}%</span>
+                            </div>
+                        @endif
                         
                         {{-- transactions --}}
                         <h2 class="mt-4 px-6 text-lg font-bold">Last Transactions</h2>
@@ -94,8 +96,10 @@
                                     <span class="mt-10 text-md font-semibold text-center text-gray-500 w-full">No transactions yet</span>
                                 @else
                                     @php
-                                        $date = fn($transaction) => date('M Y', strtotime($transaction['date']));
-                                        $grouped = collect($transactions)->groupBy($date) 
+                                        $date = function ($transaction) {
+                                            return date('M Y', strtotime($transaction['date']));
+                                        };
+                                        $grouped = collect($transactions)->groupBy($date);
                                     @endphp
                                     
                                     @foreach ($grouped as $month => $transactions)

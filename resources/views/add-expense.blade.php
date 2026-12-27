@@ -28,6 +28,15 @@
 
                 {{-- content --}}
                 <div class="mt-20 md:mt-6 mx-auto w-full md:w-2/3 lg:w-1/3">
+                    @if ($errors->any())
+                        <div class="mb-4 bg-red-500 text-white rounded-2xl p-4 text-sm">
+                            <ul class="list-disc list-inside">
+                                @foreach ($errors->all() as $error)
+                                    <li>{{ $error }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                     <form action="/transactions" method="POST" class="flex flex-col gap-4">
                         @csrf
                         

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Transaction extends Model
 {
-    /* use HasFactory; */  // Uncomment this if you need factory support
+    use HasFactory;
+
     protected $fillable = ['user', 'expense', 'total', 'date'];
 }

@@ -2,63 +2,96 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use App\Models\Transaction;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * متحكم عرض وتحديث إعدادات حساب المستخدم.
+ */
 class settingsController extends Controller
 {
+    /**
+     * عرض صفحة الإعدادات للمستخدم المسجل.
+     */
+    public function index()
+    {
+        $currentUser = session('username');
+
+        if ($currentUser === null) {
+            return redirect('/login');
+        }
+
+        $viewData = [
+            'page' => 'Settings',
+        ];
+
+        return view('settings', $viewData);
+    }
+
+    /**
+     * تحديث اسم المستخدم أو الصورة الشخصية أو كلمة المرور.
+     */
     public function update(Request $request)
     {
+        $currentUser = session('username');
+
+        if ($currentUser === null) {
+            return redirect('/login');
+        }
+
         $changeUsername = $request->input('changeUsername');
         $currentPassword = $request->input('currentPassword');
         $newPassword = $request->input('newPassword');
 
+        // الحالة 1: تغيير اسم المستخدم
         if ($changeUsername) {
-            if (User::where('username', $changeUsername)->exists()) {
+            $usernameExists = User::where('username', $changeUsername)->exists();
+            if ($usernameExists) {
                 return back()->with('error', 'Username already exists');
             }
 
-            User::where('username', session('username'))->update(['username' => $changeUsername]);
-            Transaction::where('user', session('username'))->update(['user' => $changeUsername]);
+            User::where('username', $currentUser)->update(['username' => $changeUsername]);
+            Transaction::where('user', $currentUser)->update(['user' => $changeUsername]);
 
             session()->put('username', $changeUsername);
 
             return back()->with('success', 'Username changed successfully!');
         }
 
+        // الحالة 2: تغيير الصورة الشخصية
         if ($request->hasFile('changeProfilePicture')) {
-            $profilePicture = $request->file('changeProfilePicture');
-
-            // Validate file
             $request->validate([
-                'changeProfilePicture' => 'image|mimes:jpeg,png,jpg,gif|max:2048' // adjust max size as needed
+                'changeProfilePicture' => 'image|mimes:jpeg,png,jpg,gif|max:2048',
             ]);
 
-            // Generate unique file name
+            $profilePicture = $request->file('changeProfilePicture');
             $profilePictureName = time() . '.' . $profilePicture->getClientOriginalExtension();
 
-            // Store file in storage/app/public/images/profilePictures
             $profilePicture->storeAs('public/images/profile-picture', $profilePictureName);
 
-            // Update profile picture path in database
-            $changeProfilePicture = 'images/profile-picture/' . $profilePictureName;
-            User::where('username', session('username'))->update(['profilePicture' => $changeProfilePicture]);
+            $newProfilePicturePath = 'images/profile-picture/' . $profilePictureName;
+            User::where('username', $currentUser)->update(['profilePicture' => $newProfilePicturePath]);
 
-            session()->put('profilePicture', $changeProfilePicture);
+            session()->put('profilePicture', $newProfilePicturePath);
 
             return back()->with('success', 'Profile picture changed successfully!');
         }
 
+        // الحالة 3: تغيير كلمة المرور
         if ($currentPassword && $newPassword) {
-            $password = User::where('username', session('username'))->first();
+            $userRecord = User::where('username', $currentUser)->first();
 
-            if (Hash::check($currentPassword, $password->password)) {
-                User::where('username', session('username'))->update(['password' => Hash::make($newPassword)]);
+            if ($userRecord !== null && Hash::check($currentPassword, $userRecord->password)) {
+                User::where('username', $currentUser)->update([
+                    'password' => Hash::make($newPassword),
+                ]);
 
                 return back()->with('success', 'Password changed successfully!');
             }
         }
+
+        return back();
     }
 }
